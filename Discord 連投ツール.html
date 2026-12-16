@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisToken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f17;
+    --panel: #141824;
+    --line: #262c3f;
+    --text: #e8eaf2;
+    --muted: #8b92a8;
+    --accent: #5865f2;
+    --accent-2: #7c86ff;
+    --ok: #3ba55d;
+    --warn: #faa61a;
+    --bad: #ed4245;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Zen Kaku Gothic New", "Noto Sans JP", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 560px at 82% -12%, rgba(88,101,242,.24), transparent 62%),
+      radial-gradient(860px 480px at -8% 112%, rgba(59,165,93,.13), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 56px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
+  .head { display: flex; align-items: center; gap: 14px; }
+  .mark {
+    width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #5865f2, #8b5cf6);
+    box-shadow: 0 8px 24px rgba(88,101,242,.35);
+    flex-shrink: 0;
+  }
+  .mark svg { width: 26px; height: 26px; }
+  h1 {
+    font-family: "Space Grotesk", "Zen Kaku Gothic New", sans-serif;
+    font-size: 24px; margin: 0; letter-spacing: .01em;
+  }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 42%), var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: grid; gap: 6px; }
+  .span2 { grid-column: 1 / -1; }
+  .lbl { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: .02em; }
+  .lbl em { font-style: normal; color: #666f8a; margin-left: 6px; font-size: 11px; }
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%;
+    background: #0e111b;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(88,101,242,.22);
+  }
+  input::placeholder, textarea::placeholder { color: #555d75; }
+  .inline { display: flex; gap: 8px; }
+  .inline input { flex: 1; min-width: 0; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid transparent;
+    padding: 10px 16px; font-size: 14px; font-weight: 700;
+    transition: transform .08s, background .15s, border-color .15s, opacity .15s, color .15s;
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary {
+    background: linear-gradient(180deg, #6b76ff, #5865f2);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(88,101,242,.35);
+  }
+  .primary:hover:not(:disabled) { background: linear-gradient(180deg, #7c86ff, #6572f5); }
+  .danger {
+    background: rgba(237,66,69,.14); color: #ff7d80; border-color: rgba(237,66,69,.4);
+  }
+  .danger:hover:not(:disabled) { background: rgba(237,66,69,.24); }
+  .ghost {
+    background: transparent; color: var(--muted); border-color: var(--line); font-weight: 500;
+  }
+  .ghost:hover:not(:disabled) { color: var(--text); border-color: #3a4260; background: rgba(255,255,255,.03); }
+  .small { padding: 5px 10px; font-size: 12px; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  .status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #4b5270; flex-shrink: 0; }
+  .status[data-kind="run"] { color: var(--accent-2); }
+  .status[data-kind="run"]::before { background: var(--accent-2); animation: pulse 1s infinite; }
+  .status[data-kind="ok"] { color: #58d68d; }
+  .status[data-kind="ok"]::before { background: var(--ok); }
+  .status[data-kind="warn"] { color: var(--warn); }
+  .status[data-kind="warn"]::before { background: var(--warn); }
+  .status[data-kind="bad"] { color: #ff7d80; }
+  .status[data-kind="bad"]::before { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .progress { margin-top: 16px; display: grid; gap: 10px; }
+  .bar {
+    height: 8px; border-radius: 99px; background: #0e111b; border: 1px solid var(--line); overflow: hidden;
+  }
+  .bar i {
+    display: block; height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #5865f2, #8b5cf6);
+    transition: width .2s ease;
+  }
+  .stats { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .stats b {
+    font-family: "Space Grotesk", ui-monospace, monospace;
+    color: var(--text); font-size: 15px; margin: 0 2px;
+  }
+  .note { margin: 14px 0 0; font-size: 12px; color: #666f8a; line-height: 1.6; }
+  .logcard { padding: 0; overflow: hidden; }
+  .loghead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+  }
+  .loghead h2 { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
+  .log {
+    height: 240px; overflow-y: auto; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 4px; font-size: 13px;
+  }
+  .log:empty::before { content: "ここに送信結果が表示されます"; color: #4b5270; padding: 6px 8px; }
+  .log-row {
+    display: flex; gap: 10px; padding: 5px 8px; border-radius: 8px;
+    background: rgba(255,255,255,.02); line-height: 1.45;
+  }
+  .log-row .t {
+    color: #5a627c; font-family: "Space Grotesk", ui-monospace, monospace;
+    font-size: 12px; flex-shrink: 0; padding-top: 1px;
+  }
+  .log-row .m { word-break: break-word; }
+  .log-row.ok .m { color: #7fe0a0; }
+  .log-row.warn .m { color: #ffc266; }
+  .log-row.bad .m { color: #ff8a8d; }
+  .log-row.info .m { color: #b7bdd4; }
+  .log::-webkit-scrollbar { width: 8px; }
+  .log::-webkit-scrollbar-thumb { background: #262c3f; border-radius: 99px; }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .status { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+    </div>
+    <div>
+      <h1>DisToken</h1>
+      <p class="sub">トークンとチャンネルIDを入れて、メッセージを連投します。</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="grid">
+      <label class="field span2">
+        <span class="lbl">トークン</span>
+        <div class="inline">
+          <input id="token" type="password" placeholder="MTAx..." autocomplete="off" spellcheck="false">
+          <button id="toggleToken" class="ghost" type="button">表示</button>
+        </div>
+      </label>
+      <label class="field">
+        <span class="lbl">トークン種別</span>
+        <select id="tokenType">
+          <option value="user">ユーザートークン（そのまま）</option>
+          <option value="bot">Botトークン（Bot を付与）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="lbl">チャンネルID</span>
+        <input id="channel" type="text" inputmode="numeric" placeholder="123456789012345678" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field span2">
+        <span class="lbl">メッセージ <em>1行 = 1メッセージ（順番に繰り返し）</em></span>
+        <textarea id="message" rows="4" placeholder="こんにちは！&#10;連投テスト中"></textarea>
+      </label>
+      <label class="field">
+        <span class="lbl">送信回数</span>
+        <input id="count" type="number" min="1" max="100000" step="1" value="10">
+      </label>
+      <label class="field">
+        <span class="lbl">間隔 (ms)</span>
+        <input id="interval" type="number" min="0" max="60000" step="50" value="1000">
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="start" class="primary" type="button">連投スタート</button>
+      <button id="stop" class="danger" type="button" disabled>停止</button>
+      <button id="test" class="ghost" type="button">チャンネル確認</button>
+      <span id="statusText" class="status">待機中</span>
+    </div>
+
+    <div class="progress">
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="stats">
+        <span>送信 <b id="statSent">0</b> / <b id="statTotal">0</b></span>
+        <span>失敗 <b id="statFail">0</b></span>
+        <span>経過 <b id="statTime">0.0s</b></span>
+      </div>
+    </div>
+
+    <p class="note">レート制限（HTTP 429）は自動で待機して再送します。大量に送る場合は間隔を 1000ms 前後にするとスムーズです。Discord API v10 を直接呼び出します。</p>
+  </section>
+
+  <section class="card logcard">
+    <div class="loghead">
+      <h2>ログ</h2>
+      <button id="clearLog" class="ghost small" type="button">クリア</button>
+    </div>
+    <div id="log" class="log" role="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ui = {
+  token: $('token'), tokenType: $('tokenType'), channel: $('channel'), message: $('message'),
+  count: $('count'), interval: $('interval'),
+  start: $('start'), stop: $('stop'), test: $('test'), toggleToken: $('toggleToken'),
+  bar: $('barFill'), statSent: $('statSent'), statTotal: $('statTotal'),
+  statFail: $('statFail'), statTime: $('statTime'), status: $('statusText'),
+  log: $('log'), clearLog: $('clearLog')
+};
+
+class FatalError extends Error {}
+
+const st = {
+  running: false, stop: false, sent: 0, failed: 0, total: 0,
+  startAt: 0, elapsed: 0, timer: 0
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pause(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (st.stop) return;
+    await sleep(Math.min(80, Math.max(0, end - Date.now())));
+  }
+}
+
+function setStatus(text, kind) {
+  ui.status.textContent = text;
+  if (kind) ui.status.dataset.kind = kind;
+  else delete ui.status.dataset.kind;
+}
+
+function log(text, kind) {
+  const row = document.createElement('div');
+  row.className = 'log-row ' + (kind || 'info');
+  const time = document.createElement('span');
+  time.className = 't';
+  time.textContent = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+  const msg = document.createElement('span');
+  msg.className = 'm';
+  msg.textContent = text;
+  row.append(time, msg);
+  ui.log.appendChild(row);
+  while (ui.log.childElementCount > 400) ui.log.firstElementChild.remove();
+  ui.log.scrollTop = ui.log.scrollHeight;
+}
+
+function snippet(s) {
+  const t = s.replace(/\s+/g, ' ');
+  return t.length > 48 ? t.slice(0, 48) + '…' : t;
+}
+
+function getAuth() {
+  let token = ui.token.value.trim().replace(/^Bearer\s+/i, '');
+  if (!token) return { error: 'トークンを入力してください' };
+  if (ui.tokenType.value === 'bot') {
+    token = token.replace(/^Bot\s+/i, '');
+    return { auth: 'Bot ' + token };
+  }
+  return { auth: token };
+}
+
+function getChannelId() {
+  const raw = ui.channel.value.trim();
+  const m = raw.match(/\d{5,}/);
+  return m ? m[0] : '';
+}
+
+function updateStats() {
+  ui.statSent.textContent = st.sent;
+  ui.statFail.textContent = st.failed;
+  ui.statTime.textContent = (st.elapsed / 1000).toFixed(1) + 's';
+  const done = st.sent + st.failed;
+  const pct = st.total > 0 ? Math.min(100, (done / st.total) * 100) : 0;
+  ui.bar.style.width = pct + '%';
+}
+
+async function postMessage(auth, channelId, content, index, total) {
+  const url = 'https://discord.com/api/v10/channels/' + channelId + '/messages';
+  for (let attempt = 1; attempt <= 8; attempt++) {
+    if (st.stop) return 'aborted';
+    let res;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Authorization': auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+        signal: ctrl.signal
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      const reason = err && err.name === 'AbortError' ? 'タイムアウト (20秒)' : (err && err.message ? err.message : String(err));
+      log('#' + index + ' 通信エラー: ' + reason, 'bad');
+      return 'fail';
+    }
+    clearTimeout(timer);
+
+    if (res.status === 429) {
+      let retry = 2;
+      let isGlobal = false;
+      try {
+        const data = await res.json();
+        if (typeof data.retry_after === 'number') retry = data.retry_after;
+        isGlobal = !!data.global;
+      } catch (e) {}
+      const waitMs = Math.max(250, Math.ceil(retry * 1000) + 150);
+      setStatus('レート制限 — ' + (waitMs / 1000).toFixed(1) + '秒待機中', 'warn');
+      log('#' + index + ' 429 レート制限' + (isGlobal ? '（グローバル）' : '') + ': ' + waitMs + 'ms 待機後に再送 (' + attempt + '/8)', 'warn');
+      await pause(waitMs);
+      if (st.stop) return 'aborted';
+      continue;
+    }
+
+    if (res.ok) {
+      log('#' + index + '/' + total + ' 送信OK: ' + snippet(content), 'ok');
+      const remaining = res.headers.get('x-ratelimit-remaining');
+      const resetAfter = parseFloat(res.headers.get('x-ratelimit-reset-after') || '');
+      if (remaining === '0' && isFinite(resetAfter)) {
+        const waitMs = Math.ceil(resetAfter * 1000) + 120;
+        setStatus('送信済み — レート制限回復まで ' + (waitMs / 1000).toFixed(1) + '秒待機', 'run');
+        await pause(waitMs);
+      }
+      return 'ok';
+    }
+
+    let detail = '';
+    try {
+      const data = await res.json();
+      detail = data.message || '';
+      if (data.code) detail += ' (code ' + data.code + ')';
+    } catch (e) {}
+    log('#' + index + ' 失敗: HTTP ' + res.status + (detail ? ' — ' + detail : ''), 'bad');
+    if ([400, 401, 403, 404].includes(res.status)) {
+      throw new FatalError('HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+    }
+    return 'fail';
+  }
+  log('#' + index + ' 再送上限（8回）に達したため断念しました', 'bad');
+  return 'fail';
+}
+
+async function startRun() {
+  if (st.running) return;
+
+  const { auth, error } = getAuth();
+  if (error) { log(error, 'bad'); return; }
+
+  const channelId = getChannelId();
+  if (!channelId) { log('チャンネルIDを入力してください（数字）', 'bad'); return; }
+
+  const messages = ui.message.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (messages.length === 0) { log('メッセージを入力してください', 'bad'); return; }
+  if (messages.some((m) => m.length > 2000)) {
+    log('2000文字を超える行があります。Discordのメッセージ上限は2000文字です。', 'bad');
+    return;
+  }
+
+  let total = parseInt(ui.count.value, 10);
+  if (!Number.isFinite(total) || total < 1) { log('送信回数は1以上の整数にしてください', 'bad'); return; }
+  total = Math.min(total, 100000);
+
+  let interval = parseInt(ui.interval.value, 10);
+  if (!Number.isFinite(interval) || interval < 0) interval = 0;
+
+  st.running = true;
+  st.stop = false;
+  st.sent = 0;
+  st.failed = 0;
+  st.total = total;
+  st.startAt = Date.now();
+  st.elapsed = 0;
+
+  ui.start.disabled = true;
+  ui.stop.disabled = false;
+  ui.statTotal.textContent = total;
+  updateStats();
+  setStatus('実行中', 'run');
+  log('開始: ' + total + '件 / 間隔 ' + interval + 'ms / ' + messages.length + 'パターン', 'info');
+
+  st.timer = setInterval(() => {
+    st.elapsed = Date.now() - st.startAt;
+    updateStats();
+  }, 100);
+
+  try {
+    for (let i = 0; i < total; i++) {
+      if (st.stop) break;
+      setStatus('送信中 ' + (i + 1) + ' / ' + total, 'run');
+      const content = messages[i % messages.length];
+      const result = await postMessage(auth, channelId, content, i + 1, total);
+      if (result === 'ok') st.sent++;
+      else if (result === 'fail') st.failed++;
+      updateStats();
+      if (st.stop) break;
+      if (i < total - 1) {
+        if (interval > 0) await pause(interval);
+        if (st.stop) break;
+      }
+    }
+
+    st.elapsed = Date.now() - st.startAt;
+    const elapsed = (st.elapsed / 1000).toFixed(1);
+    if (st.stop) {
+      setStatus('停止しました', 'warn');
+      log('停止: 送信 ' + st.sent + '件 / 失敗 ' + st.failed + '件 / ' + elapsed + '秒', 'warn');
+    } else if (st.failed > 0) {
+      setStatus('完了（一部失敗あり）', 'warn');
+      log('完了: 送信 ' + st.sent + '件 / 失敗 ' + st.failed + '件 / ' + elapsed + '秒', 'warn');
+    } else {
+      setStatus('完了', 'ok');
+      log('完了: 送信 ' + st.sent + '件 / 失敗 ' + st.failed + '件 / ' + elapsed + '秒', 'ok');
+    }
+  } catch (err) {
+    if (err instanceof FatalError) {
+      setStatus('中断: ' + err.message, 'bad');
+      log('中断しました: ' + err.message, 'bad');
+    } else {
+      setStatus('エラー', 'bad');
+      log('予期しないエラー: ' + (err && err.message ? err.message : String(err)), 'bad');
+    }
+  } finally {
+    clearInterval(st.timer);
+    st.running = false;
+    ui.start.disabled = false;
+    ui.stop.disabled = true;
+    updateStats();
+  }
+}
+
+async function testChannel() {
+  const { auth, error } = getAuth();
+  if (error) { log(error, 'bad'); return; }
+
+  const channelId = getChannelId();
+  if (!channelId) { log('チャンネルIDを入力してください（数字）', 'bad'); return; }
+
+  ui.test.disabled = true;
+  try {
+    const res = await fetch('https://discord.com/api/v10/channels/' + channelId, {
+      headers: { 'Authorization': auth }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      log('チャンネル確認: #' + (data.name || '(名前なし)') + ' (type ' + (data.type ?? '?') + ')', 'ok');
+    } else {
+      let detail = '';
+      try { const d = await res.json(); detail = d.message || ''; } catch (e) {}
+      log('チャンネル確認に失敗: HTTP ' + res.status + (detail ? ' — ' + detail : ''), 'bad');
+    }
+  } catch (err) {
+    log('チャンネル確認の通信エラー: ' + (err && err.message ? err.message : String(err)), 'bad');
+  } finally {
+    ui.test.disabled = false;
+  }
+}
+
+ui.start.addEventListener('click', startRun);
+ui.stop.addEventListener('click', () => {
+  if (!st.running) return;
+  st.stop = true;
+  ui.stop.disabled = true;
+  setStatus('停止中…', 'warn');
+});
+ui.test.addEventListener('click', testChannel);
+ui.clearLog.addEventListener('click', () => { ui.log.innerHTML = ''; });
+ui.toggleToken.addEventListener('click', () => {
+  const show = ui.token.type === 'password';
+  ui.token.type = show ? 'text' : 'password';
+  ui.toggleToken.textContent = show ? '隠す' : '表示';
+});
+updateStats();
+</script>
+</body>
+</html>
